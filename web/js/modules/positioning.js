@@ -56,10 +56,10 @@ export function findNodesInGroup(groupName, groupId) {
     );
     nodes.push(...method2bNodes);
     
-    // Method 3: Check if nodes overlap with group bounds (fallback)
+    // Method 3: Check if nodes are fully contained within group bounds (fallback)
     const group = app.graph._groups.find(g => g.id === groupId);
     if (group && group.pos && group.size) {
-        const overlappingNodes = app.graph._nodes.filter(node => {
+        const fullyContainedNodes = app.graph._nodes.filter(node => {
             if (!node.pos) return false;
             
             const nodeBounds = {
@@ -76,18 +76,19 @@ export function findNodesInGroup(groupName, groupId) {
                 height: group.size[1]
             };
             
-            // Check if node overlaps with group bounds
-            const overlaps = !(nodeBounds.x > groupBounds.x + groupBounds.width ||
-                             nodeBounds.x + nodeBounds.width < groupBounds.x ||
-                             nodeBounds.y > groupBounds.y + groupBounds.height ||
-                             nodeBounds.y + nodeBounds.height < groupBounds.y);
+            // Check if node is FULLY CONTAINED within group bounds
+            // (not just intersecting - must be completely inside)
+            const fullyContained = nodeBounds.x >= groupBounds.x &&
+                                   nodeBounds.x + nodeBounds.width <= groupBounds.x + groupBounds.width &&
+                                   nodeBounds.y >= groupBounds.y &&
+                                   nodeBounds.y + nodeBounds.height <= groupBounds.y + groupBounds.height;
             
-            // Node overlaps with group bounds
+            // Only return nodes that are completely inside the group
             
-            return overlaps;
+            return fullyContained;
         });
         
-        nodes.push(...overlappingNodes);
+        nodes.push(...fullyContainedNodes);
     }
     
     // Method 4: Check for any group-related properties
